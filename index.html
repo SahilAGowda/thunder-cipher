@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ThunderCipher Conference '26</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --neon: #00e5ff;
+    --neon-dim: #00b8d4;
+    --neon-glow: #00e5ff88;
+    --neon-faint: #00e5ff22;
+    --bg: #000000;
+    --bg2: #030a0f;
+    --bg3: #040d14;
+    --text: #e0f7fa;
+    --muted: #546e7a;
+    --white: #ffffff;
+    --accent: #ff00aa;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Rajdhani', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* CUSTOM CURSOR */
+  .cursor {
+    width: 12px; height: 12px;
+    background: var(--neon);
+    border-radius: 50%;
+    position: fixed; top: 0; left: 0;
+    pointer-events: none;
+    z-index: 99999;
+    box-shadow: 0 0 10px var(--neon), 0 0 20px var(--neon);
+    transition: transform 0.1s;
+  }
+  .cursor-ring {
+    width: 36px; height: 36px;
+    border: 1.5px solid var(--neon);
+    border-radius: 50%;
+    position: fixed; top: 0; left: 0;
+    pointer-events: none;
+    z-index: 99998;
+    opacity: 0.5;
+    transition: transform 0.15s ease, width 0.2s, height 0.2s;
+  }
+
+  /* CANVAS PARTICLE BG */
+  #bgCanvas {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* SCANLINES OVERLAY */
+  body::after {
+    content: '';
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,229,255,0.015) 2px,
+      rgba(0,229,255,0.015) 4px
+    );
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    z-index: 1000;
+    padding: 1.2rem 3rem;
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(0,229,255,0.15);
+  }
+  .nav-logo {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: 1.4rem;
+    color: var(--neon);
+    text-shadow: 0 0 20px var(--neon);
+    letter-spacing: 0.1em;
+    text-decoration: none;
+  }
+  .nav-logo span { color: var(--white); }
+  .nav-links {
+    display: flex; gap: 2.5rem; list-style: none;
+  }
+  .nav-links a {
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.3s, text-shadow 0.3s;
+    position: relative;
+  }
+  .nav-links a::after {
+    content: '';
+    position: absolute; bottom: -4px; left: 0; right: 0; height: 1px;
+    background: var(--neon);
+    transform: scaleX(0);
+    transition: transform 0.3s;
+    transform-origin: left;
+  }
+  .nav-links a:hover { color: var(--neon); text-shadow: 0 0 10px var(--neon); }
+  .nav-links a:hover::after { transform: scaleX(1); }
+  .nav-cta {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 0.6rem 1.4rem;
+    background: transparent;
+    border: 1.5px solid var(--neon);
+    color: var(--neon);
+    cursor: pointer;
+    transition: all 0.3s;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+    text-decoration: none;
+  }
+  .nav-cta:hover {
+    background: var(--neon);
+    color: #000;
+    box-shadow: 0 0 30px var(--neon-glow);
+  }
+  .hamburger {
+    display: none;
+    flex-direction: column;
+    gap: 5px;
+    cursor: pointer;
+  }
+  .hamburger span {
+    width: 24px; height: 2px;
+    background: var(--neon);
+    transition: all 0.3s;
+  }
+
+  /* HERO */
+  .hero {
+    position: relative; z-index: 2;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center;
+    padding: 6rem 2rem 4rem;
+    overflow: hidden;
+  }
+  .hero-grid-overlay {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background:
+      linear-gradient(rgba(0,229,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse at center, black 20%, transparent 80%);
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    color: var(--neon);
+    border: 1px solid rgba(0,229,255,0.3);
+    padding: 0.4rem 1rem;
+    margin-bottom: 2rem;
+    animation: fadeInDown 0.8s ease both;
+  }
+  .hero-badge::before {
+    content: '●';
+    animation: blink 1s infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+  @keyframes fadeInDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero-title {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: clamp(3rem, 9vw, 7.5rem);
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    color: var(--white);
+    animation: fadeInUp 1s ease 0.2s both;
+    position: relative;
+  }
+  .hero-title .neon-word {
+    color: var(--neon);
+    text-shadow: 0 0 40px var(--neon), 0 0 80px var(--neon-glow);
+    display: block;
+    position: relative;
+  }
+  .hero-title .neon-word::after {
+    content: attr(data-text);
+    position: absolute; top: 0; left: 0;
+    color: var(--neon);
+    text-shadow: none;
+    animation: glitch 4s infinite;
+    clip-path: polygon(0 30%, 100% 30%, 100% 50%, 0 50%);
+    opacity: 0.4;
+  }
+  @keyframes glitch {
+    0%,90%,100% { transform: translateX(0); opacity: 0; }
+    92% { transform: translateX(-4px); opacity: 0.4; clip-path: polygon(0 20%, 100% 20%, 100% 35%, 0 35%); }
+    94% { transform: translateX(4px); opacity: 0.4; clip-path: polygon(0 55%, 100% 55%, 100% 70%, 0 70%); }
+    96% { transform: translateX(-2px); opacity: 0.3; }
+    98% { transform: translateX(0); opacity: 0; }
+  }
+
+  .hero-sub {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: clamp(1.1rem, 2.5vw, 1.6rem);
+    font-weight: 300;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 1.5rem;
+    animation: fadeInUp 1s ease 0.4s both;
+  }
+
+  .hero-meta {
+    display: flex; gap: 3rem; justify-content: center;
+    margin-top: 3rem;
+    animation: fadeInUp 1s ease 0.6s both;
+  }
+  .hero-meta-item {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 0.3rem;
+  }
+  .hero-meta-item .label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .hero-meta-item .value {
+    font-family: 'Orbitron', monospace;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--neon);
+    text-shadow: 0 0 15px var(--neon-glow);
+  }
+
+  .hero-buttons {
+    display: flex; gap: 1.2rem; margin-top: 3.5rem;
+    animation: fadeInUp 1s ease 0.8s both;
+    flex-wrap: wrap; justify-content: center;
+  }
+  .btn-primary {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 1rem 2.5rem;
+    background: var(--neon);
+    color: #000;
+    border: none;
+    cursor: pointer;
+    clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
+    transition: all 0.3s;
+    box-shadow: 0 0 30px var(--neon-glow);
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn-primary:hover {
+    box-shadow: 0 0 60px var(--neon), 0 0 120px var(--neon-glow);
+    transform: translateY(-2px);
+  }
+  .btn-outline {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 1rem 2.5rem;
+    background: transparent;
+    color: var(--neon);
+    border: 1.5px solid var(--neon);
+    cursor: pointer;
+    clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
+    transition: all 0.3s;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn-outline:hover {
+    background: rgba(0,229,255,0.1);
+    box-shadow: 0 0 30px var(--neon-glow);
+  }
+
+  .scroll-indicator {
+    position: absolute; bottom: 3rem;
+    display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+    animation: fadeInUp 1s ease 1.2s both;
+  }
+  .scroll-indicator span {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+  }
+  .scroll-line {
+    width: 1px; height: 50px;
+    background: linear-gradient(to bottom, var(--neon), transparent);
+    animation: scrollPulse 2s infinite;
+  }
+  @keyframes scrollPulse {
+    0%,100% { opacity: 0; transform: scaleY(0); transform-origin: top; }
+    50% { opacity: 1; transform: scaleY(1); }
+  }
+
+  /* SECTIONS */
+  section {
+    position: relative; z-index: 2;
+    padding: 7rem 2rem;
+  }
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .section-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--neon);
+    display: flex; align-items: center; gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .section-label::after {
+    content: '';
+    flex: 0 0 60px; height: 1px;
+    background: var(--neon);
+    box-shadow: 0 0 8px var(--neon);
+  }
+  .section-title {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: clamp(2.2rem, 5vw, 3.5rem);
+    color: var(--white);
+    line-height: 1.1;
+    margin-bottom: 1.5rem;
+  }
+  .section-title .hl {
+    color: var(--neon);
+    text-shadow: 0 0 30px var(--neon-glow);
+  }
+
+  /* ABOUT */
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5rem;
+    align-items: center;
+  }
+  .about-text p {
+    font-size: 1.1rem;
+    font-weight: 400;
+    line-height: 1.8;
+    color: #78909c;
+    margin-bottom: 1.5rem;
+  }
+  .about-stats {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-top: 2.5rem;
+  }
+  .stat-card {
+    background: var(--neon-faint);
+    border: 1px solid rgba(0,229,255,0.2);
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--neon), transparent);
+  }
+  .stat-card:hover {
+    border-color: var(--neon);
+    box-shadow: 0 0 30px var(--neon-faint);
+  }
+  .stat-num {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: 2.2rem;
+    color: var(--neon);
+    text-shadow: 0 0 20px var(--neon-glow);
+    display: block;
+  }
+  .stat-label {
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 0.3rem;
+  }
+  .about-visual {
+    position: relative;
+  }
+  .about-card-main {
+    background: var(--bg3);
+    border: 1px solid rgba(0,229,255,0.15);
+    padding: 3rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .about-card-main::before {
+    content: '';
+    position: absolute; top: 0; right: 0;
+    width: 120px; height: 120px;
+    background: radial-gradient(circle at 100% 0%, var(--neon-faint), transparent 70%);
+  }
+  .mission-block {
+    margin-bottom: 2rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid rgba(0,229,255,0.1);
+  }
+  .mission-block:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .mission-block h4 {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: var(--neon);
+    margin-bottom: 0.8rem;
+  }
+  .mission-block p {
+    font-size: 1rem;
+    line-height: 1.7;
+    color: #78909c;
+  }
+
+  /* SPEAKERS */
+  .speakers-section { background: var(--bg2); }
+  .speakers-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.5rem;
+    margin-top: 3rem;
+  }
+  .speaker-card {
+    background: var(--bg);
+    border: 1px solid rgba(0,229,255,0.12);
+    padding: 2rem;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.4s;
+    cursor: pointer;
+  }
+  .speaker-card::after {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+    background: var(--neon);
+    transform: scaleX(0);
+    transition: transform 0.4s;
+    transform-origin: left;
+  }
+  .speaker-card:hover {
+    border-color: rgba(0,229,255,0.4);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 40px var(--neon-faint);
+    transform: translateY(-6px);
+  }
+  .speaker-card:hover::after { transform: scaleX(1); }
+  .speaker-avatar {
+    width: 80px; height: 80px;
+    background: var(--neon-faint);
+    border: 2px solid rgba(0,229,255,0.3);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 1.5rem;
+    font-family: 'Orbitron', monospace;
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: var(--neon);
+    text-shadow: 0 0 15px var(--neon-glow);
+  }
+  .speaker-card h3 {
+    font-family: 'Orbitron', monospace;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--white);
+    margin-bottom: 0.3rem;
+  }
+  .speaker-card .role {
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--neon);
+    margin-bottom: 1rem;
+  }
+  .speaker-card .bio {
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .speaker-tba {
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    min-height: 200px;
+    border: 1px dashed rgba(0,229,255,0.2);
+  }
+
+  /* ACTIVITIES */
+  .activities-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+    margin-top: 3rem;
+  }
+  .activity-card {
+    background: var(--bg2);
+    border: 1px solid rgba(0,229,255,0.1);
+    padding: 2.5rem 2rem;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.4s;
+  }
+  .activity-card:hover {
+    border-color: rgba(0,229,255,0.35);
+    box-shadow: 0 0 40px var(--neon-faint);
+    transform: translateY(-4px);
+  }
+  .activity-card .corner {
+    position: absolute; top: 0; right: 0;
+    width: 0; height: 0;
+    border-style: solid;
+    border-width: 0 30px 30px 0;
+    border-color: transparent var(--neon) transparent transparent;
+  }
+  .activity-icon {
+    font-size: 2.5rem;
+    margin-bottom: 1.5rem;
+    display: block;
+    filter: drop-shadow(0 0 10px var(--neon));
+  }
+  .activity-card h3 {
+    font-family: 'Orbitron', monospace;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--white);
+    margin-bottom: 1rem;
+    letter-spacing: 0.05em;
+  }
+  .activity-card p {
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: var(--muted);
+  }
+
+  /* AUDIENCE */
+  .audience-section { background: var(--bg2); }
+  .audience-inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5rem;
+    align-items: center;
+  }
+  .donut-wrap {
+    display: flex; justify-content: center;
+    position: relative;
+  }
+  .donut-svg { width: 280px; height: 280px; }
+  .donut-center {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+  .donut-center .big {
+    font-family: 'Orbitron', monospace;
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--neon);
+    text-shadow: 0 0 20px var(--neon-glow);
+    display: block;
+  }
+  .donut-center .small {
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .audience-legend {
+    margin-top: 1.5rem;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 1rem;
+    padding: 1.2rem;
+    border: 1px solid rgba(0,229,255,0.1);
+    margin-bottom: 1rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .legend-dot {
+    width: 14px; height: 14px; flex-shrink: 0;
+    border-radius: 2px;
+  }
+  .legend-item .name {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.85rem;
+    color: var(--white);
+    flex: 1;
+  }
+  .legend-item .pct {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.1rem;
+    font-weight: 900;
+    color: var(--neon);
+  }
+
+  /* SCHEDULE */
+  .schedule-section { }
+  .schedule-tabs {
+    display: flex; gap: 0; margin-bottom: 2.5rem;
+  }
+  .tab-btn {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 0.8rem 2rem;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid rgba(0,229,255,0.2);
+    cursor: pointer;
+    transition: all 0.3s;
+    margin-right: -1px;
+  }
+  .tab-btn.active, .tab-btn:hover {
+    background: var(--neon-faint);
+    color: var(--neon);
+    border-color: var(--neon);
+    z-index: 1;
+  }
+  .timeline { display: none; }
+  .timeline.active { display: block; }
+  .timeline-item {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 2rem;
+    margin-bottom: 1.5rem;
+    position: relative;
+    padding-left: 0;
+    align-items: start;
+  }
+  .timeline-time {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--neon);
+    padding-top: 1.4rem;
+    text-align: right;
+    padding-right: 2rem;
+    position: relative;
+  }
+  .timeline-time::after {
+    content: '';
+    position: absolute; right: 0; top: 1.8rem;
+    width: 8px; height: 8px;
+    background: var(--neon);
+    border-radius: 50%;
+    box-shadow: 0 0 10px var(--neon);
+  }
+  .timeline-content {
+    background: var(--bg2);
+    border: 1px solid rgba(0,229,255,0.1);
+    padding: 1.2rem 1.5rem;
+    border-left: 2px solid rgba(0,229,255,0.3);
+    transition: all 0.3s;
+    position: relative;
+  }
+  .timeline-content:hover {
+    border-left-color: var(--neon);
+    box-shadow: 0 0 20px var(--neon-faint);
+  }
+  .timeline-content h4 {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.9rem;
+    color: var(--white);
+    margin-bottom: 0.3rem;
+  }
+  .timeline-content p {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .timeline-content .tag {
+    display: inline-block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    padding: 0.2rem 0.6rem;
+    background: var(--neon-faint);
+    color: var(--neon);
+    border: 1px solid rgba(0,229,255,0.3);
+    margin-top: 0.5rem;
+  }
+  .timeline-connector {
+    position: absolute; left: 140px; top: 0; bottom: 0; width: 1px;
+    background: linear-gradient(to bottom, rgba(0,229,255,0.3), rgba(0,229,255,0.05));
+    pointer-events: none;
+  }
+
+  /* CTF */
+  .ctf-section { background: var(--bg2); }
+  .ctf-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5rem;
+    align-items: center;
+  }
+  .ctf-text p {
+    font-size: 1.05rem;
+    line-height: 1.8;
+    color: #78909c;
+    margin-bottom: 1.5rem;
+  }
+  .ctf-features {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 1rem; margin-top: 2rem;
+  }
+  .ctf-feat {
+    display: flex; align-items: center; gap: 0.8rem;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--text);
+  }
+  .ctf-feat::before {
+    content: '▸';
+    color: var(--neon);
+    flex-shrink: 0;
+  }
+  .terminal {
+    background: #050d0f;
+    border: 1px solid rgba(0,229,255,0.2);
+    padding: 1.5rem;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .terminal::before {
+    content: '● ● ●';
+    display: block;
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-bottom: 1rem;
+    letter-spacing: 0.3em;
+  }
+  .terminal-line { color: #78909c; margin-bottom: 0.4rem; line-height: 1.6; }
+  .terminal-line .prompt { color: var(--neon); }
+  .terminal-line .cmd { color: var(--white); }
+  .terminal-line .out { color: #4caf50; }
+  .terminal-line .warn { color: #ff9800; }
+  .terminal-line .err { color: var(--accent); }
+  .cursor-blink {
+    display: inline-block;
+    width: 8px; height: 1em;
+    background: var(--neon);
+    animation: blink 1s infinite;
+    vertical-align: text-bottom;
+  }
+
+  /* SPONSORS */
+  .sponsors-section { }
+  .sponsors-tiers { margin-top: 3rem; }
+  .sponsor-tier {
+    margin-bottom: 3rem;
+  }
+  .tier-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--neon);
+    border-left: 2px solid var(--neon);
+    padding-left: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .sponsor-logos {
+    display: flex; gap: 1.5rem; flex-wrap: wrap;
+  }
+  .sponsor-box {
+    background: var(--bg2);
+    border: 1px solid rgba(0,229,255,0.12);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Orbitron', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    transition: all 0.3s;
+    cursor: pointer;
+  }
+  .sponsor-box.large { width: 200px; height: 80px; }
+  .sponsor-box.medium { width: 150px; height: 65px; }
+  .sponsor-box.small { width: 120px; height: 55px; }
+  .sponsor-box:hover {
+    border-color: rgba(0,229,255,0.4);
+    color: var(--neon);
+    box-shadow: 0 0 20px var(--neon-faint);
+  }
+  .sponsor-cta {
+    background: rgba(0,229,255,0.05);
+    border: 1px dashed rgba(0,229,255,0.3);
+    padding: 3rem;
+    text-align: center;
+    margin-top: 3rem;
+  }
+  .sponsor-cta h3 {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.2rem;
+    color: var(--white);
+    margin-bottom: 1rem;
+  }
+  .sponsor-cta p {
+    color: var(--muted);
+    font-size: 0.95rem;
+    margin-bottom: 2rem;
+  }
+
+  /* CONTACT */
+  .contact-section { background: var(--bg2); }
+  .contact-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5rem;
+  }
+  .contact-info h3 {
+    font-family: 'Orbitron', monospace;
+    font-size: 1rem;
+    color: var(--white);
+    margin-bottom: 2rem;
+  }
+  .contact-item {
+    display: flex; align-items: center; gap: 1rem;
+    padding: 1rem;
+    border: 1px solid rgba(0,229,255,0.1);
+    margin-bottom: 1rem;
+    transition: border-color 0.3s;
+  }
+  .contact-item:hover { border-color: rgba(0,229,255,0.3); }
+  .contact-item .icon {
+    font-size: 1.2rem;
+    width: 40px; height: 40px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--neon-faint);
+    border: 1px solid rgba(0,229,255,0.2);
+    flex-shrink: 0;
+  }
+  .contact-item .info { display: flex; flex-direction: column; gap: 0.2rem; }
+  .contact-item .info span:first-child {
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--neon);
+  }
+  .contact-item .info span:last-child {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.9rem;
+    color: var(--text);
+  }
+  .contact-form { }
+  .form-group {
+    margin-bottom: 1.2rem;
+  }
+  .form-group label {
+    display: block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--neon);
+    margin-bottom: 0.5rem;
+  }
+  .form-group input,
+  .form-group textarea,
+  .form-group select {
+    width: 100%;
+    background: rgba(0,229,255,0.04);
+    border: 1px solid rgba(0,229,255,0.2);
+    color: var(--text);
+    padding: 0.8rem 1rem;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.3s, box-shadow 0.3s;
+    resize: none;
+  }
+  .form-group input:focus,
+  .form-group textarea:focus,
+  .form-group select:focus {
+    border-color: var(--neon);
+    box-shadow: 0 0 15px var(--neon-faint);
+  }
+  .form-group select option { background: #050d0f; }
+
+  /* FOOTER */
+  footer {
+    position: relative; z-index: 2;
+    background: var(--bg);
+    border-top: 1px solid rgba(0,229,255,0.1);
+    padding: 3rem 2rem 2rem;
+  }
+  .footer-inner {
+    max-width: 1200px; margin: 0 auto;
+    display: flex; flex-direction: column; gap: 2rem;
+  }
+  .footer-top {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 2rem;
+  }
+  .footer-logo {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: 1.8rem;
+    color: var(--neon);
+    text-shadow: 0 0 20px var(--neon-glow);
+    letter-spacing: 0.05em;
+  }
+  .footer-tagline {
+    font-size: 0.85rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 0.3rem;
+  }
+  .footer-links {
+    display: flex; gap: 2rem; flex-wrap: wrap;
+  }
+  .footer-links a {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.3s;
+  }
+  .footer-links a:hover { color: var(--neon); }
+  .footer-bottom {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 2rem;
+    border-top: 1px solid rgba(0,229,255,0.08);
+    flex-wrap: wrap; gap: 1rem;
+  }
+  .footer-copy {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+  .footer-url {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--neon);
+    letter-spacing: 0.15em;
+  }
+
+  /* ANIMATED COUNTER */
+  .count-up { transition: all 0.3s; }
+
+  /* REVEAL ANIMATION */
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* MOBILE NAV */
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .nav-links { display: none; flex-direction: column; gap: 1.5rem; }
+    .nav-links.open {
+      display: flex;
+      position: fixed; top: 64px; left: 0; right: 0;
+      background: rgba(0,0,0,0.97);
+      padding: 2rem;
+      border-bottom: 1px solid rgba(0,229,255,0.15);
+    }
+    .hamburger { display: flex; }
+    .nav-cta { display: none; }
+    .about-grid,
+    .audience-inner,
+    .ctf-grid,
+    .contact-grid { grid-template-columns: 1fr; gap: 3rem; }
+    .activities-grid { grid-template-columns: 1fr; }
+    .hero-meta { gap: 1.5rem; flex-wrap: wrap; }
+    section { padding: 5rem 1.5rem; }
+    .timeline-item { grid-template-columns: 100px 1fr; gap: 1rem; }
+    .timeline-connector { left: 100px; }
+  }
+  @media (max-width: 600px) {
+    .speakers-grid { grid-template-columns: 1fr 1fr; }
+    .about-stats { grid-template-columns: 1fr 1fr; }
+    .ctf-features { grid-template-columns: 1fr; }
+    .sponsor-logos { justify-content: center; }
+    .timeline-item { grid-template-columns: 1fr; }
+    .timeline-time { text-align: left; padding-right: 0; }
+    .timeline-connector { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">Thunder<span>Cipher</span></a>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="#about">About</a></li>
+    <li><a href="#speakers">Speakers</a></li>
+    <li><a href="#schedule">Schedule</a></li>
+    <li><a href="#activities">Activities</a></li>
+    <li><a href="#ctf">CTF</a></li>
+    <li><a href="#sponsors">Sponsors</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <a href="#contact" class="nav-cta">Register Now</a>
+  <div class="hamburger" id="hamburger" onclick="toggleNav()">
+    <span></span><span></span><span></span>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="hero">
+  <div class="hero-grid-overlay"></div>
+  <div class="hero-badge">TC '26 · CYBERSECURITY CONFERENCE</div>
+  <h1 class="hero-title">
+    <span class="neon-word" data-text="THUNDERCIPHER">THUNDERCIPHER</span>
+    CONFERENCE '26
+  </h1>
+  <p class="hero-sub">Decrypt · Compete · Innovate</p>
+  <div class="hero-meta">
+    <div class="hero-meta-item">
+      <span class="label">Date</span>
+      <span class="value">OCT 3–4</span>
+    </div>
+    <div class="hero-meta-item">
+      <span class="label">Year</span>
+      <span class="value">2026</span>
+    </div>
+    <div class="hero-meta-item">
+      <span class="label">Format</span>
+      <span class="value">IN-PERSON</span>
+    </div>
+    <div class="hero-meta-item">
+      <span class="label">Website</span>
+      <span class="value">TC.IN</span>
+    </div>
+  </div>
+  <div class="hero-buttons">
+    <a href="#contact" class="btn-primary">Register Now</a>
+    <a href="#about" class="btn-outline">Explore Event</a>
+  </div>
+  <div class="scroll-indicator">
+    <span>SCROLL</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="container">
+    <div class="about-grid">
+      <div class="about-text reveal">
+        <div class="section-label">01 — Who We Are</div>
+        <h2 class="section-title">Powering the <span class="hl">Next Gen</span> of Cyber Talent</h2>
+        <p>ThunderCipher is India's premier cybersecurity conference, bringing together the brightest minds in information security, ethical hacking, and digital defense. We are a community-driven initiative dedicated to nurturing the next generation of cybersecurity professionals.</p>
+        <p>From cutting-edge talks to intense Capture The Flag battles, ThunderCipher Conference '26 is where knowledge meets challenge — and where the future of cybersecurity is forged.</p>
+        <div class="about-stats">
+          <div class="stat-card">
+            <span class="stat-num count-up" data-target="500">0</span>
+            <span class="stat-label">Expected Attendees</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-num count-up" data-target="2">0</span>
+            <span class="stat-label">Days of Sessions</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-num count-up" data-target="4">0</span>
+            <span class="stat-label">Expert Speakers</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-num count-up" data-target="10">0</span>
+            <span class="stat-label">Workshops & Events</span>
+          </div>
+        </div>
+      </div>
+      <div class="about-visual reveal">
+        <div class="about-card-main">
+          <div class="mission-block">
+            <h4>// OUR VISION</h4>
+            <p>To become India's most impactful cybersecurity conference — a launchpad for talent, research, and community that shapes the digital security landscape of tomorrow.</p>
+          </div>
+          <div class="mission-block">
+            <h4>// OUR MISSION</h4>
+            <p>Democratizing cybersecurity education through hands-on experience, expert mentorship, and a vibrant community that bridges the gap between learning and industry.</p>
+          </div>
+          <div class="mission-block">
+            <h4>// YOUR VISION, OUR EXPERTISE</h4>
+            <p>We partner with the community, sponsors, and institutions to create an immersive environment where curiosity transforms into capability.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SPEAKERS -->
+<section id="speakers" class="speakers-section">
+  <div class="container">
+    <div class="section-label reveal">02 — Speakers</div>
+    <h2 class="section-title reveal">Meet the <span class="hl">Speakers</span></h2>
+    <div class="speakers-grid">
+      <div class="speaker-card reveal">
+        <div class="speaker-avatar">S1</div>
+        <h3>SPEAKER 1</h3>
+        <div class="role">Keynote · Offensive Security</div>
+        <p class="bio">A leading voice in offensive security, bringing real-world insights on advanced threat landscapes and red team operations.</p>
+      </div>
+      <div class="speaker-card reveal">
+        <div class="speaker-avatar">S2</div>
+        <h3>SPEAKER 2</h3>
+        <div class="role">Web Security & CTF</div>
+        <p class="bio">Champion CTF player and security researcher specializing in web application vulnerabilities and exploit development.</p>
+      </div>
+      <div class="speaker-card reveal">
+        <div class="speaker-avatar">S3</div>
+        <h3>SPEAKER 3</h3>
+        <div class="role">Cryptography & Privacy</div>
+        <p class="bio">Cryptographer and privacy advocate with expertise in applied cryptography, zero-knowledge proofs, and secure protocol design.</p>
+      </div>
+      <div class="speaker-card reveal">
+        <div class="speaker-avatar">S4</div>
+        <h3>SPEAKER 4</h3>
+        <div class="role">Cloud & Infrastructure Security</div>
+        <p class="bio">Cloud security architect who has secured large-scale infrastructure for enterprise organizations across the Asia-Pacific region.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SCHEDULE -->
+<section id="schedule">
+  <div class="container">
+    <div class="section-label reveal">03 — Schedule</div>
+    <h2 class="section-title reveal">Event <span class="hl">Timeline</span></h2>
+    <div class="schedule-tabs reveal">
+      <button class="tab-btn active" onclick="switchTab('day1', this)">Day 01 — OCT 3</button>
+      <button class="tab-btn" onclick="switchTab('day2', this)">Day 02 — OCT 4</button>
+    </div>
+    <div class="timeline active" id="day1" style="position:relative;">
+      <div class="timeline-connector"></div>
+      <div class="timeline-item reveal">
+        <div class="timeline-time">09:00 AM</div>
+        <div class="timeline-content">
+          <h4>Registration & Check-In</h4>
+          <p>Attendee onboarding, badge collection, and networking breakfast</p>
+          <span class="tag">REGISTRATION</span>
+        </div>
+      </div>
+      <div class="timeline-item reveal">
+        <div class="timeline-time">10:00 AM</div>
+        <div class="timeline-content">
+          <h4>Opening Ceremony & Keynote</h4>
+          <p>Welcome address followed by the inaugural keynote session</p>
+          <span class="tag">KEYNOTE</span>
+        </div>
+      </div>
+      <div class="timeline-item reveal">
+        <div class="timeline-time">11:30 AM</div>
+        <div class="timeline-content">
+          <h4>Speaker Session 1 — Offensive Security</h4>
+          <p>Advanced red team tactics and real-world attack methodologies</p>
+          <span class="tag">TALK</span>
+        </div>
+      </div>
+      <div class="timeline-item reveal">
+        <div class="timeline-time">01:00 PM</div>
+        <div class="timeline-content">
+          <h4>Lunch Break & Networking</h4>
+          <p>Informal networking session with industry professionals</p>
+          <span class="tag">BREAK</span>
+        </div>
+      </div>
+      <div class="timeline-item reveal">
+        <div class="timeline-time">02:30 PM</div>
+        <div class="timeline-content">
+          <h4>Hands-On Workshop — Web Security</h4>
+          <p>Practical session on identifying and exploiting web vulnerabilities</p>
+          <span class="tag">WORKSHOP</span>
+        </div>
+      </div>
+      <div class="timeline-item reveal">
+        <div class="timeline-time">04:30 PM</div>
+        <div class="timeline-content">
+          <h4>CTF Qualifier Round</h4>
+          <p>First round of the Capture The Flag competition begins</p>
+          <span class="tag">CTF</span>
+        </div>
+      </div>
+    </div>
+    <div class="timeline" id="day2" style="position:relative;">
+      <div class="timeline-connector"></div>
+      <div class="timeline-item reveal">
+        <div class="timeline-time">09:30 AM</div>
+        <div class="timeline-content">
+          <h4>Morning Briefing</h4>
+          <p>Day 2 kickoff and CTF standings announcement</p>
+          <span class="tag">BRIEFING</span>
+        </div>
+      </div>
+      <div class="timeline-item reveal">
+        <div class="timeline-time">10:30 AM</div>
+        <div class="timeline-content">
+          <h4>Speaker Session 2 — Cryptography</h4>
+          <p>Zero-knowledge proofs and modern cryptographic primitives</p>
+          <span class="tag">TALK</span>
+        </div>
+      </div>
+      <div class="timeline-item reveal">
+        <div class="timeline-time">12:00 PM</div>
+        <div class="timeline-content">
+          <h4>Hands-On Workshop — Binary Exploitation</h4>
+          <p>Deep dive into buffer overflows, ROP chains, and shellcoding</p>
+          <span class="tag">WORKSHOP</span>
+        </div>
+      </div>
+      <div class="timeline-item reveal">
+        <div class="timeline-time">02:00 PM</div>
+        <div class="timeline-content">
+          <h4>CTF Finals</h4>
+          <p>Final round of CTF competition — top teams battle for the crown</p>
+          <span class="tag">CTF</span>
+        </div>
+      </div>
+      <div class="timeline-item reveal">
+        <div class="timeline-time">05:00 PM</div>
+        <div class="timeline-content">
+          <h4>Awards & Closing Ceremony</h4>
+          <p>Prize distribution, certificates, and closing keynote</p>
+          <span class="tag">CEREMONY</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ACTIVITIES -->
+<section id="activities">
+  <div class="container">
+    <div class="section-label reveal">04 — Activities</div>
+    <h2 class="section-title reveal">What <span class="hl">Awaits You</span></h2>
+    <div class="activities-grid">
+      <div class="activity-card reveal">
+        <div class="corner"></div>
+        <span class="activity-icon">🏴</span>
+        <h3>CTF COMPETITION</h3>
+        <p>A multi-category Capture The Flag battle featuring challenges in web exploitation, reverse engineering, forensics, cryptography, and binary exploitation. Compete solo or in teams.</p>
+      </div>
+      <div class="activity-card reveal">
+        <div class="corner"></div>
+        <span class="activity-icon">🔬</span>
+        <h3>HANDS-ON WORKSHOPS</h3>
+        <p>Expert-led technical workshops with real tools and environments. From vulnerability assessment to malware analysis — get your hands dirty in a safe, guided setting.</p>
+      </div>
+      <div class="activity-card reveal">
+        <div class="corner"></div>
+        <span class="activity-icon">🎙️</span>
+        <h3>SPEAKER SESSIONS</h3>
+        <p>Industry-leading professionals sharing cutting-edge research, real incident walkthroughs, and forward-looking perspectives on the evolving cybersecurity landscape.</p>
+      </div>
+      <div class="activity-card reveal">
+        <div class="corner"></div>
+        <span class="activity-icon">🤝</span>
+        <h3>NETWORKING EVENTS</h3>
+        <p>Structured and informal networking opportunities connecting students with professionals, researchers, and hiring organizations from across India.</p>
+      </div>
+      <div class="activity-card reveal">
+        <div class="corner"></div>
+        <span class="activity-icon">🏆</span>
+        <h3>AWARDS & PRIZES</h3>
+        <p>Compete for exciting prizes, certificates, and recognition. Top CTF performers earn trophies, cash rewards, and exclusive swag from our sponsors.</p>
+      </div>
+      <div class="activity-card reveal">
+        <div class="corner"></div>
+        <span class="activity-icon">💼</span>
+        <h3>CAREER FAIR</h3>
+        <p>Meet recruiters and security teams from leading tech companies and startups actively looking for cybersecurity talent. Bring your resume and your skills.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- AUDIENCE -->
+<section id="audience" class="audience-section">
+  <div class="container">
+    <div class="section-label reveal">05 — Target Audience</div>
+    <h2 class="section-title reveal">Who Should <span class="hl">Attend</span></h2>
+    <div class="audience-inner">
+      <div class="donut-wrap reveal">
+        <svg class="donut-svg" viewBox="0 0 200 200">
+          <defs>
+            <filter id="glow">
+              <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+              <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <!-- Students 71.4% -->
+          <circle cx="100" cy="100" r="70" fill="none" stroke="#00e5ff" stroke-width="28"
+            stroke-dasharray="314 440" stroke-dashoffset="0"
+            transform="rotate(-90 100 100)" filter="url(#glow)" opacity="0.9"/>
+          <!-- Professionals 28.6% -->
+          <circle cx="100" cy="100" r="70" fill="none" stroke="#ff00aa" stroke-width="28"
+            stroke-dasharray="126 440" stroke-dashoffset="-314"
+            transform="rotate(-90 100 100)" opacity="0.7"/>
+          <!-- Inner ring -->
+          <circle cx="100" cy="100" r="54" fill="none" stroke="rgba(0,229,255,0.15)" stroke-width="1"/>
+          <circle cx="100" cy="100" r="86" fill="none" stroke="rgba(0,229,255,0.08)" stroke-width="1"/>
+        </svg>
+        <div class="donut-center">
+          <span class="big">700+</span>
+          <span class="small">Expected</span>
+        </div>
+      </div>
+      <div class="reveal">
+        <p style="font-size:1.1rem;line-height:1.8;color:#78909c;margin-bottom:2rem;">ThunderCipher Conference '26 is designed for anyone passionate about cybersecurity — whether you're just starting out or a seasoned professional.</p>
+        <div class="audience-legend">
+          <div class="legend-item">
+            <div class="legend-dot" style="background:#00e5ff;box-shadow:0 0 10px #00e5ff;"></div>
+            <span class="name">Students & Beginners</span>
+            <span class="pct">71.4%</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:#ff00aa;box-shadow:0 0 10px #ff00aa;"></div>
+            <span class="name">Industry Professionals</span>
+            <span class="pct">28.6%</span>
+          </div>
+        </div>
+        <p style="font-size:0.9rem;color:var(--muted);margin-top:1.5rem;font-family:'Share Tech Mono',monospace;letter-spacing:0.05em;">Expected attendance: ThunderCipher Conference '26 · October 3–4, 2026</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTF -->
+<section id="ctf" class="ctf-section">
+  <div class="container">
+    <div class="ctf-grid">
+      <div class="ctf-text reveal">
+        <div class="section-label">06 — CTF Competition</div>
+        <h2 class="section-title">Capture <span class="hl">The Flag</span></h2>
+        <p>Our signature CTF competition is the centrepiece of ThunderCipher Conference '26. Designed to challenge and thrill, it tests your real-world hacking skills across multiple domains in a race against the clock.</p>
+        <p>Open to both beginners and advanced players — with beginner-friendly challenges and elite-level puzzles for seasoned hackers.</p>
+        <div class="ctf-features">
+          <span class="ctf-feat">Web Exploitation</span>
+          <span class="ctf-feat">Reverse Engineering</span>
+          <span class="ctf-feat">Binary Exploitation</span>
+          <span class="ctf-feat">Cryptography</span>
+          <span class="ctf-feat">Digital Forensics</span>
+          <span class="ctf-feat">OSINT Challenges</span>
+          <span class="ctf-feat">Steganography</span>
+          <span class="ctf-feat">Miscellaneous</span>
+        </div>
+        <div style="margin-top:2.5rem;">
+          <a href="#contact" class="btn-primary">Register for CTF</a>
+        </div>
+      </div>
+      <div class="reveal">
+        <div class="terminal">
+          <div class="terminal-line"><span class="prompt">tc@thundercipher:~$ </span><span class="cmd">./run_ctf --event conf26</span></div>
+          <div class="terminal-line"><span class="out">[+] ThunderCipher CTF v2.6 initialized</span></div>
+          <div class="terminal-line"><span class="out">[+] Loading challenge database...</span></div>
+          <div class="terminal-line"><span class="out">[+] Categories: WEB, REV, PWN, CRYPTO, MISC</span></div>
+          <div class="terminal-line"><span class="out">[+] Scoreboard: LIVE</span></div>
+          <div class="terminal-line">&nbsp;</div>
+          <div class="terminal-line"><span class="prompt">tc@thundercipher:~$ </span><span class="cmd">cat flag.txt</span></div>
+          <div class="terminal-line"><span class="warn">Permission denied. Solve challenges to earn access.</span></div>
+          <div class="terminal-line">&nbsp;</div>
+          <div class="terminal-line"><span class="prompt">tc@thundercipher:~$ </span><span class="cmd">nc ctf.thundercipher.in 1337</span></div>
+          <div class="terminal-line"><span class="out">[*] Connection established. Good luck.</span></div>
+          <div class="terminal-line"><span class="out">[*] Challenges unlock: Oct 3, 2026 10:00 IST</span></div>
+          <div class="terminal-line"><span class="prompt">tc@thundercipher:~$ </span><span class="cursor-blink"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SPONSORS -->
+<section id="sponsors" class="sponsors-section">
+  <div class="container">
+    <div class="section-label reveal">07 — Sponsors & Partners</div>
+    <h2 class="section-title reveal">Our <span class="hl">Partners</span></h2>
+    <div class="sponsors-tiers reveal">
+      <div class="sponsor-tier">
+        <div class="tier-label">— TITLE SPONSOR</div>
+        <div class="sponsor-logos">
+          <div class="sponsor-box large">YOUR BRAND HERE</div>
+        </div>
+      </div>
+      <div class="sponsor-tier">
+        <div class="tier-label">— SPECIAL PARTNERS</div>
+        <div class="sponsor-logos">
+          <div class="sponsor-box medium">PARTNER 01</div>
+          <div class="sponsor-box medium">PARTNER 02</div>
+          <div class="sponsor-box medium">PARTNER 03</div>
+        </div>
+      </div>
+      <div class="sponsor-tier">
+        <div class="tier-label">— COMMUNITY PARTNERS</div>
+        <div class="sponsor-logos">
+          <div class="sponsor-box small">COMMUNITY 01</div>
+          <div class="sponsor-box small">COMMUNITY 02</div>
+          <div class="sponsor-box small">COMMUNITY 03</div>
+          <div class="sponsor-box small">COMMUNITY 04</div>
+        </div>
+      </div>
+    </div>
+    <div class="sponsor-cta reveal">
+      <h3>Interested in Sponsoring?</h3>
+      <p>Reach 700+ cybersecurity enthusiasts, students, and professionals. Get in touch to explore sponsorship tiers and partnership opportunities.</p>
+      <a href="#contact" class="btn-primary">Become a Sponsor</a>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact" class="contact-section">
+  <div class="container">
+    <div class="section-label reveal">08 — Contact</div>
+    <h2 class="section-title reveal">Get In <span class="hl">Touch</span></h2>
+    <div class="contact-grid">
+      <div class="contact-info reveal">
+        <h3>// REACH OUT TO US</h3>
+        <div class="contact-item">
+          <div class="icon">🌐</div>
+          <div class="info">
+            <span>Website</span>
+            <span>thundercipher.in</span>
+          </div>
+        </div>
+        <div class="contact-item">
+          <div class="icon">✉️</div>
+          <div class="info">
+            <span>Email</span>
+            <span>hello@thundercipher.in</span>
+          </div>
+        </div>
+        <div class="contact-item">
+          <div class="icon">📸</div>
+          <div class="info">
+            <span>Instagram</span>
+            <span>@thundercipher</span>
+          </div>
+        </div>
+        <div class="contact-item">
+          <div class="icon">🐦</div>
+          <div class="info">
+            <span>Twitter / X</span>
+            <span>@thundercipherIN</span>
+          </div>
+        </div>
+        <div class="contact-item">
+          <div class="icon">📅</div>
+          <div class="info">
+            <span>Event Date</span>
+            <span>October 3–4, 2026</span>
+          </div>
+        </div>
+      </div>
+      <div class="contact-form reveal">
+        <h3 style="font-family:'Orbitron',monospace;font-size:1rem;color:var(--white);margin-bottom:2rem;">// REGISTER / ENQUIRE</h3>
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" placeholder="Enter your name">
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" placeholder="you@example.com">
+        </div>
+        <div class="form-group">
+          <label>I am a</label>
+          <select>
+            <option value="">Select category</option>
+            <option>Student</option>
+            <option>Professional</option>
+            <option>Potential Sponsor</option>
+            <option>Media / Press</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Message</label>
+          <textarea rows="4" placeholder="Tell us about yourself or ask a question..."></textarea>
+        </div>
+        <button class="btn-primary" onclick="handleSubmit()" style="width:100%;text-align:center;">Submit Registration</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div>
+        <div class="footer-logo">TC'26</div>
+        <div class="footer-tagline">ThunderCipher Conference · October 3–4, 2026</div>
+      </div>
+      <div class="footer-links">
+        <a href="#about">About</a>
+        <a href="#speakers">Speakers</a>
+        <a href="#schedule">Schedule</a>
+        <a href="#ctf">CTF</a>
+        <a href="#sponsors">Sponsors</a>
+        <a href="#contact">Contact</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span class="footer-copy">© 2026 ThunderCipher Conference. All rights reserved.</span>
+      <span class="footer-url">THUNDERCIPHER.IN</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+// CURSOR
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursorRing');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove', e => { mx=e.clientX; my=e.clientY; });
+function animCursor() {
+  rx += (mx-rx)*0.12; ry += (my-ry)*0.12;
+  cursor.style.transform = `translate(${mx-6}px,${my-6}px)`;
+  ring.style.transform = `translate(${rx-18}px,${ry-18}px)`;
+  requestAnimationFrame(animCursor);
+}
+animCursor();
+
+// PARTICLE CANVAS
+const canvas = document.getElementById('bgCanvas');
+const ctx = canvas.getContext('2d');
+let W,H,particles=[];
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+class Particle {
+  constructor() { this.reset(); }
+  reset() {
+    this.x = Math.random()*W;
+    this.y = Math.random()*H;
+    this.vx = (Math.random()-0.5)*0.4;
+    this.vy = (Math.random()-0.5)*0.4;
+    this.r = Math.random()*1.5+0.3;
+    this.alpha = Math.random()*0.5+0.1;
+  }
+  update() {
+    this.x += this.vx; this.y += this.vy;
+    if(this.x<0||this.x>W||this.y<0||this.y>H) this.reset();
+  }
+  draw() {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.r, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(0,229,255,${this.alpha})`;
+    ctx.fill();
+  }
+}
+
+for(let i=0;i<120;i++) particles.push(new Particle());
+
+function drawParticles() {
+  ctx.clearRect(0,0,W,H);
+  // Lines
+  for(let i=0;i<particles.length;i++) {
+    for(let j=i+1;j<particles.length;j++) {
+      const dx=particles[i].x-particles[j].x;
+      const dy=particles[i].y-particles[j].y;
+      const d=Math.sqrt(dx*dx+dy*dy);
+      if(d<120) {
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x,particles[i].y);
+        ctx.lineTo(particles[j].x,particles[j].y);
+        ctx.strokeStyle=`rgba(0,229,255,${(1-d/120)*0.12})`;
+        ctx.lineWidth=0.5;
+        ctx.stroke();
+      }
+    }
+    particles[i].update();
+    particles[i].draw();
+  }
+  requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+// NAV TOGGLE
+function toggleNav() {
+  document.getElementById('navLinks').classList.toggle('open');
+}
+
+// SCROLL REVEAL
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach((e,i) => {
+    if(e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('visible'), i*80);
+    }
+  });
+}, { threshold: 0.1 });
+reveals.forEach(r => observer.observe(r));
+
+// COUNT UP
+function countUp(el, target, duration=1500) {
+  let start=0, step=target/duration*16;
+  function update() {
+    start=Math.min(start+step,target);
+    el.textContent = Math.floor(start)+(target>10?'+':'');
+    if(start<target) requestAnimationFrame(update);
+  }
+  update();
+}
+const countObserver = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if(e.isIntersecting) {
+      const el = e.target;
+      countUp(el, parseInt(el.dataset.target));
+      countObserver.unobserve(el);
+    }
+  });
+}, { threshold: 0.5 });
+document.querySelectorAll('.count-up').forEach(el => countObserver.observe(el));
+
+// TABS
+function switchTab(id, btn) {
+  document.querySelectorAll('.timeline').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// FORM SUBMIT
+function handleSubmit() {
+  const btn = event.target;
+  btn.textContent = 'SUBMITTING...';
+  btn.style.opacity = '0.7';
+  setTimeout(() => {
+    btn.textContent = '✓ REGISTERED';
+    btn.style.background = '#00ff88';
+    btn.style.boxShadow = '0 0 30px rgba(0,255,136,0.5)';
+  }, 1200);
+}
+
+// NAV SCROLL EFFECT
+window.addEventListener('scroll', () => {
+  const nav = document.querySelector('nav');
+  if(window.scrollY > 50) {
+    nav.style.borderBottomColor = 'rgba(0,229,255,0.25)';
+  } else {
+    nav.style.borderBottomColor = 'rgba(0,229,255,0.15)';
+  }
+});
+
+// CLOSE NAV ON LINK CLICK
+document.querySelectorAll('.nav-links a').forEach(a => {
+  a.addEventListener('click', () => {
+    document.getElementById('navLinks').classList.remove('open');
+  });
+});
+</script>
+</body>
+</html>
